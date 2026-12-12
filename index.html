@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try{const s=localStorage.getItem('tpu-hardware.color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}
+    try{const q=new URLSearchParams(location.search).get('lang');let l=q?q.toLowerCase():localStorage.getItem('tpu-hardware.lang');l=l&&l.startsWith('en')?'en':'zh';document.documentElement.lang=l==='en'?'en':'zh-CN';document.documentElement.dataset.lang=l;}catch{}
+  </script>
+  <meta name="description" content="交互式 Google TPU 硬件图鉴。从 TPU v4 到 TPU v7 Ironwood，分层查看 Pod 3D Torus 与 OCS 光交换、Host 主机与 ICI 切片、TPU 芯片模组与 TensorCore 脉动阵列微架构。">
+  <title>Google TPU 硬件图鉴 · TPU-Hardware</title>
+  <link rel="stylesheet" href="./tpu.css">
+  <script defer src="./glossary.js"></script>
+  <script defer src="./tpu.js"></script>
+  <script defer src="./particles.js"></script>
+</head>
+<body>
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <header id="top">
+    <svg class="brand" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="11" height="11" rx="3" fill="var(--blue)"/>
+      <rect x="16" y="1" width="11" height="11" rx="3" fill="var(--purple)"/>
+      <rect x="1" y="16" width="11" height="11" rx="3" fill="var(--green)"/>
+      <rect x="16" y="16" width="11" height="11" rx="3" fill="var(--orange)"/>
+    </svg>
+    <h1>Google TPU 硬件图鉴</h1>
+    <span lang="en">TPU-Hardware</span>
+    <a class="sister-atlas" href="https://nvidia-hardware.vercel.app/?lang=zh" target="_blank" rel="noopener">NVIDIA 图鉴 ↗</a>
+    <div class="toolbar" role="group" aria-label="图鉴控制">
+      <button type="button" id="back-to-compare" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-7 7 7 7M3 11h17v9"/></svg>
+        <span>返回对比</span>
+      </button>
+      <div class="compare-control" role="group" aria-label="增删对比 Pod">
+        <span class="compare-label">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20v7H2zM2 14h20v7H2zM5 6.5h3m2 0h2M5 17.5h3m2 0h2"/><path stroke-width="2.5" d="M17 6.5h2m-2 11h2"/></svg>
+          <span>对比</span>
+        </span>
+        <button type="button" id="compare-remove" title="删除最后一个对比 Pod" aria-label="删除最后一个对比 Pod" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+        </button>
+        <output id="compare-count" class="tabular-nums" aria-label="当前 Pod 数">1 / 3</output>
+        <button type="button" id="compare-add" title="增加对比 Pod" aria-label="增加对比 Pod">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-6-6v12"/></svg>
+        </button>
+      </div>
+      <button type="button" id="catalog-open" title="代际对照" aria-label="代际对照" aria-haspopup="dialog" aria-controls="catalog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3.5h19v17h-19zM2.5 9h19M2.5 14.5h19M10 9v11.5"/><path stroke-width="2.5" d="M5 6.3h6"/></svg>
+        <span>代际对照</span>
+      </button>
+      <button type="button" id="lang-toggle" title="切换为英文" aria-label="切换为英文">
+        <span>EN</span>
+      </button>
+      <button type="button" id="theme-toggle" aria-label="切换配色主题">
+        <svg class="to-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>
+        <svg class="to-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.8 14.4A7.8 7.8 0 1 1 9.6 4.2a6.2 6.2 0 0 0 10.2 10.2Z"/></svg>
+        <span class="to-light">浅色</span>
+        <span class="to-dark">深色</span>
+      </button>
+      <button type="button" id="motion" aria-label="背景粒子" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m5.5 15 5-9 8 4.5-5 8-8-3.5Zm5-9 3 12.5"/>
+          <g fill="currentColor" stroke="none"><circle cx="5.5" cy="15" r="2.6"/><circle cx="10.5" cy="6" r="2.5"/><circle cx="18.5" cy="10.5" r="2.7"/><circle cx="13.5" cy="18.5" r="2.3"/></g>
+          <path class="off" d="m2 2 20 20"/>
+        </svg>
+        <span>粒子</span>
+      </button>
+      <button type="button" id="full" title="全屏" aria-label="全屏" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="enter" d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7M3 3l6 6m6 6 6 6"/>
+          <path class="exit" d="M9 2v7H2m13-7v7h7m0 6h-7v7M2 15h7v7M3 3l6 6m6 6 6 6"/>
+        </svg>
+        <span>全屏</span>
+      </button>
+    </div>
+  </header>
+  <nav aria-label="图鉴目录">
+    <a href="#system" aria-current="location">Pod 拓扑</a>
+    <a href="#cpu">主机与切片</a>
+    <a href="#gpu">TPU 芯片</a>
+    <a href="#core">TensorCore 微架构</a>
+  </nav>
+  <noscript>请在浏览器中启用 JavaScript 以查看硬件结构图。</noscript>
+  <main>
+   <div class="machine" role="group">
+    <div class="row-tools">
+      <span class="row-index tabular-nums"></span>
+      <button type="button" class="isolate">单独查看</button>
+      <button type="button" class="discard" title="移除此台" aria-label="移除此台">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <section class="plate system" id="system" aria-labelledby="system-title">
+      <div class="atl-head">
+        <h2 id="system-title">Pod 拓扑</h2>
+        <div class="field"><span>Pod 型号</span><select id="system-model" aria-label="TPU Pod 型号" data-product></select></div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <section class="plate cpu" id="cpu" aria-labelledby="cpu-title">
+      <div class="atl-head">
+        <h2 id="cpu-title">主机与切片</h2>
+        <div class="field"><span>所在代际</span><select id="cpu-model" aria-label="Host VM 所在代际" data-product></select></div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <section class="plate gpu" id="gpu" aria-labelledby="gpu-title">
+      <div class="atl-head">
+        <h2 id="gpu-title">TPU 芯片</h2>
+        <div class="field"><span>芯片规格</span><select id="gpu-model" aria-label="TPU 芯片规格" data-variant></select></div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <section class="plate core" id="core" aria-labelledby="core-title">
+      <div class="atl-head">
+        <h2 id="core-title">TensorCore 微架构<span> · 脉动阵列与显式内存</span></h2>
+        <div class="field"><span>代际</span>
+          <select id="core-model" aria-label="TensorCore 微架构代际" data-core>
+            <option value="v4">TPU v4 (MegaCore · 128×128)</option>
+            <option value="v5e">TPU v5e (Single Core · 128×128)</option>
+            <option value="v5p">TPU v5p (MegaCore · 128×128)</option>
+            <option value="v6e">TPU v6e Trillium (256×256)</option>
+            <option value="v7" selected>TPU v7 Ironwood (Dual-Chiplet · FP8)</option>
+          </select>
+        </div>
+        <div class="field"><span>查阅</span>
+          <select id="core-topic" aria-label="TensorCore 查阅内容" data-topic>
+            <option value="diagram">核内结构</option>
+            <option value="paths">数据通路</option>
+            <option value="storage">无 Cache 存储</option>
+            <option value="precision">计算与精度</option>
+            <option value="nvidia">NVIDIA 对照</option>
+            <option value="ascend">昇腾对照</option>
+          </select>
+        </div>
+        <span data-meta class="text-small text-muted tabular-nums"></span>
+      </div>
+    </section>
+    <span aria-hidden="true" class="branch host-branch" title="展开主机与切片视图"></span>
+    <span aria-hidden="true" class="branch device-branch" title="展开 TPU 芯片模组视图"></span>
+    <span aria-hidden="true" class="branch die-branch" title="展开 TensorCore 微架构视图"></span>
+   </div>
+  </main>
+  <div id="picker" hidden>
+    <div class="picker-heading"></div>
+    <div id="choice-list" role="listbox" tabindex="-1"></div>
+  </div>
+  <dialog id="catalog" closedby="any" aria-labelledby="catalog-title">
+    <div class="catalog-heading">
+      <h2 id="catalog-title">Google Cloud TPU 代际与 Pod 对照</h2>
+      <button id="catalog-close" type="button" aria-label="关闭代际对照" autofocus>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg>
+      </button>
+    </div>
+    <div class="catalog-scroll" tabindex="0" role="region" aria-label="TPU 代际对照表">
+      <table aria-labelledby="catalog-title" class="tabular-nums">
+        <thead>
+          <tr>
+            <th scope="col">TPU 代际</th>
+            <th scope="col">年份</th>
+            <th scope="col">单芯 HBM 与带宽</th>
+            <th scope="col">单芯算力 (BF16 / FP8)</th>
+            <th scope="col">MXU 阵列</th>
+            <th scope="col">Pod 规模与互联</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p>参数口径以 Google Cloud 官方文档与公开架构披露为准；未公开片上字节数均如实标注。</p>
+  </dialog>
+  <template id="diagram">
+    <div class="atl-stage">
+      <div class="figure">
+        <svg class="atl-fig tabular-nums" role="img" aria-label="TPU 硬件结构"></svg>
+        <div class="atl-reference tabular-nums" data-reference hidden></div>
+        <dl class="atl-terms" data-terms hidden></dl>
+      </div>
+      <div class="atl-foot"><span class="tabular-nums" aria-live="polite" data-foot></span><button type="button" class="terms-toggle" aria-expanded="false" data-terms-toggle hidden></button></div>
+    </div>
+  </template>
+  <template id="zoom">
+    <button class="zoom" type="button" aria-expanded="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 3h6v6m0-6-6 6M9 17H3v-6m0 6 6-6"/></svg>
+      <span>放大</span>
+    </button>
+  </template>
+  <footer><span>TPU-Hardware</span><a class="sister-foot" href="https://nvidia-hardware.vercel.app/?lang=zh" target="_blank" rel="noopener">NVIDIA 图鉴 ↗</a><a href="#top" data-top>回到顶部</a></footer>
+</body>
+</html>
