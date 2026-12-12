@@ -140,10 +140,13 @@
       coreVmemSub: '全由 XLA 切块双缓冲管理',
       coreVpuTitle: 'VPU 向量单元',
       coreVpuSub: '激活 / Norm / Softmax',
+      coreVpuSubShort: '激活 / Norm',
       coreMxuTitle: (mxu, perTc) => 'MXU 脉动阵列 × ' + perTc,
       coreMxuSub: (mxu) => mxu + ' → FP32 累加',
       coreScalarTitle: 'Scalar Unit + SMEM',
+      coreScalarShort: 'Scalar + SMEM',
       coreScalarSub: '循环控制 · DMA 描述符',
+      coreScalarSubShort: '控制 · DMA',
       coreIciTitle: 'ICI 路由器（直连邻居芯片）',
       // Tables
       tblPathsHeaders: ['数据通路 / 机制', '起点 → 终点', '作用与架构特点'],
@@ -286,10 +289,13 @@
       coreVmemSub: 'Statically tiled & double-buffered by XLA',
       coreVpuTitle: 'VPU (Vector Unit)',
       coreVpuSub: 'Activations / Norm / Softmax',
+      coreVpuSubShort: 'Act / Norm',
       coreMxuTitle: (mxu, perTc) => 'MXU Systolic Array × ' + perTc,
       coreMxuSub: (mxu) => mxu + ' → FP32 Acc',
       coreScalarTitle: 'Scalar Unit + SMEM',
+      coreScalarShort: 'Scalar + SMEM',
       coreScalarSub: 'Loop Control · DMA Descriptors',
+      coreScalarSubShort: 'Control · DMA',
       coreIciTitle: 'ICI Router (Direct Neighbor Links)',
       // Tables
       tblPathsHeaders: ['Data Path / Mechanism', 'Source → Destination', 'Role & Architectural Notes'],
@@ -1051,8 +1057,9 @@
       const midW = (w - 2 * pad - 2 * colGap) * .30;
       const rightW = (w - 2 * pad - 2 * colGap) * .42;
 
-      box(2 + pad, row2Y, leftW, row2H, hostCol, ui('coreScalarTitle'), compact ? '' : ui('coreScalarSub'));
-      box(2 + pad + leftW + colGap, row2Y, midW, row2H, devCol, ui('coreVpuTitle'), compact ? '' : ui('coreVpuSub'), true);
+      const tightCols = leftW < 126;
+      box(2 + pad, row2Y, leftW, row2H, hostCol, tightCols ? ui('coreScalarShort') : ui('coreScalarTitle'), compact ? '' : (tightCols ? ui('coreScalarSubShort') : ui('coreScalarSub')));
+      box(2 + pad + leftW + colGap, row2Y, midW, row2H, devCol, ui('coreVpuTitle'), compact ? '' : (tightCols ? ui('coreVpuSubShort') : ui('coreVpuSub')), true);
 
       const mxuX = 2 + pad + leftW + midW + 2 * colGap;
       rect(mxuX, row2Y, rightW, row2H, mix(coreCol, 14), 5, mix(coreCol, 55));
